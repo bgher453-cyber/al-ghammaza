@@ -1,914 +1,160 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>لعبة الغمازة - أونلاين</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --bg-gradient: linear-gradient(135deg, #1a1c2c 0%, #4a192c 100%);
-            --card-bg: rgba(255, 255, 255, 0.1);
-            --card-border: rgba(255, 255, 255, 0.2);
-            --primary: #ff4757;
-            --primary-hover: #ff6b81;
-            --secondary: #2ed573;
-            --accent: #ffa502;
-            --text: #ffffff;
-            --text-muted: #ced6e0;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Cairo', sans-serif;
-            user-select: none;
-        }
-
-        body {
-            background: var(--bg-gradient);
-            color: var(--text);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            overflow-x: hidden;
-            padding: 15px;
-        }
-
-        .container {
-            width: 100%;
-            max-width: 900px;
-            background: var(--card-bg);
-            backdrop-filter: blur(15px);
-            -webkit-backdrop-filter: blur(15px);
-            border: 1px solid var(--card-border);
-            border-radius: 24px;
-            padding: 25px;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
-            position: relative;
-        }
-
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-            padding-bottom: 15px;
-            border-bottom: 1px solid var(--card-border);
-        }
-
-        .logo {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .logo h1 {
-            font-size: 1.8rem;
-            font-weight: 900;
-            background: linear-gradient(to left, #ff4757, #ffa502);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .btn {
-            background: var(--primary);
-            color: white;
-            border: none;
-            padding: 12px 24px;
-            border-radius: 14px;
-            font-size: 1rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            box-shadow: 0 4px 15px rgba(255, 71, 87, 0.3);
-        }
-
-        .btn:hover:not(:disabled) {
-            background: var(--primary-hover);
-            transform: translateY(-2px);
-        }
-
-        .btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        .btn-secondary {
-            background: rgba(255, 255, 255, 0.15);
-            box-shadow: none;
-        }
-
-        .btn-secondary:hover:not(:disabled) {
-            background: rgba(255, 255, 255, 0.25);
-        }
-
-        .btn-success {
-            background: var(--secondary);
-            box-shadow: 0 4px 15px rgba(46, 213, 115, 0.3);
-        }
-
-        input {
-            background: rgba(0, 0, 0, 0.3);
-            border: 1px solid var(--card-border);
-            color: white;
-            padding: 12px 16px;
-            border-radius: 12px;
-            font-size: 1rem;
-            width: 100%;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-
-        input:focus {
-            border-color: var(--accent);
-        }
-
-        .alert-box {
-            background: rgba(255, 71, 87, 0.24);
-            border: 1px solid #ff4757;
-            color: #fff;
-            padding: 11px 15px;
-            border-radius: 12px;
-            margin-bottom: 15px;
-            font-size: 0.92rem;
-            display: none;
-        }
-
-        .status-pill {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            margin-bottom: 14px;
-            background: rgba(0, 0, 0, 0.2);
-            padding: 8px 14px;
-            border-radius: 12px;
-            display: inline-block;
-        }
-
-        .screen {
-            display: none;
-            animation: fadeIn 0.3s ease;
-        }
-
-        .screen.active {
-            display: block;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .lobby-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-            margin-top: 12px;
-        }
-
-        @media (max-width: 700px) {
-            .lobby-grid { grid-template-columns: 1fr; }
-        }
-
-        .card {
-            background: rgba(0, 0, 0, 0.2);
-            border: 1px solid var(--card-border);
-            border-radius: 18px;
-            padding: 20px;
-        }
-
-        .card h3 {
-            margin-bottom: 15px;
-            color: var(--accent);
-        }
-
-        .room-list {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            max-height: 250px;
-            overflow-y: auto;
-        }
-
-        .room-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: rgba(255, 255, 255, 0.05);
-            padding: 12px 15px;
-            border-radius: 12px;
-        }
-
-        .room-code-box {
-            background: rgba(255, 165, 2, 0.15);
-            border: 2px dashed var(--accent);
-            padding: 15px;
-            border-radius: 16px;
-            text-align: center;
-            margin-bottom: 20px;
-        }
-
-        .room-code {
-            font-size: 2.2rem;
-            font-weight: 900;
-            letter-spacing: 5px;
-            color: var(--accent);
-            margin: 5px 0;
-        }
-
-        .players-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-            gap: 12px;
-            margin: 20px 0;
-        }
-
-        .player-badge {
-            background: rgba(255, 255, 255, 0.1);
-            padding: 12px;
-            border-radius: 14px;
-            text-align: center;
-        }
-
-        .role-banner {
-            padding: 15px;
-            border-radius: 16px;
-            text-align: center;
-            margin-bottom: 20px;
-            font-weight: 700;
-            font-size: 1.1rem;
-        }
-
-        .role-winker { background: rgba(255, 71, 87, 0.25); border: 1px solid #ff4757; }
-        .role-detective { background: rgba(30, 144, 255, 0.25); border: 1px solid #1e90ff; }
-        .role-citizen { background: rgba(46, 213, 115, 0.25); border: 1px solid #2ed573; }
-
-        .arena-circle {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 20px;
-            margin: 25px 0;
-        }
-
-        .avatar-card {
-            width: 130px;
-            background: rgba(0, 0, 0, 0.3);
-            border: 2px solid var(--card-border);
-            border-radius: 20px;
-            padding: 15px 10px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.2s;
-            position: relative;
-        }
-
-        .avatar-card:hover:not(.eliminated) {
-            transform: translateY(-5px);
-            border-color: var(--accent);
-        }
-
-        .avatar-card.eliminated {
-            opacity: 0.45;
-            filter: grayscale(1);
-            cursor: default;
-        }
-
-        .face {
-            width: 65px;
-            height: 65px;
-            background: #ffd32a;
-            border-radius: 50%;
-            margin: 0 auto 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 12px;
-            position: relative;
-            box-shadow: inset 0 -5px 0 rgba(0,0,0,0.15);
-        }
-
-        .eye {
-            width: 14px;
-            height: 14px;
-            background: #1e272e;
-            border-radius: 50%;
-            transition: transform 0.1s;
-        }
-
-        .face.wink .eye.right {
-            transform: scaleY(0.15);
-        }
-
-        .chat-section {
-            margin-top: 20px;
-            background: rgba(0, 0, 0, 0.25);
-            border-radius: 16px;
-            padding: 15px;
-        }
-
-        .chat-messages {
-            height: 120px;
-            overflow-y: auto;
-            margin-bottom: 10px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            font-size: 0.9rem;
-        }
-
-        .chat-controls {
-            display: flex;
-            gap: 8px;
-        }
-
-        .emoji-bar {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 10px;
-            justify-content: center;
-        }
-
-        .emoji-btn {
-            background: rgba(255,255,255,0.1);
-            border: none;
-            border-radius: 10px;
-            padding: 6px 12px;
-            font-size: 1.2rem;
-            cursor: pointer;
-            transition: transform 0.1s;
-        }
-
-        .emoji-btn:hover { transform: scale(1.15); }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الغمازة أونلاين</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #14121d;
+      color: #fff;
+      margin: 0;
+      padding: 24px;
+    }
+    .card {
+      max-width: 520px;
+      margin: 40px auto;
+      background: #1f1b2e;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+    .status {
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      background: #3a1d24;
+      color: #ffb3b3;
+      font-weight: bold;
+    }
+    .status.ok {
+      background: #173828;
+      color: #8cf5be;
+    }
+    input, button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      border-radius: 8px;
+      border: none;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+    input {
+      background: #2c2740;
+      color: #fff;
+    }
+    button {
+      background: #6c5ce7;
+      color: #fff;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .room-box {
+      margin-top: 18px;
+      padding: 14px;
+      border-radius: 8px;
+      background: #28233a;
+    }
+  </style>
 </head>
 <body>
+  <div class="card">
+    <h2>الغمازة أونلاين</h2>
+    <div id="status" class="status">جاري إتمام الاتصال بـ Firebase... انتظر ثانية ثم جرّب مجدداً.</div>
 
-<div class="container">
-    <header>
-        <div class="logo">
-            <span style="font-size: 2rem;">😉</span>
-            <h1>الغمازة أونلاين</h1>
-        </div>
-        <button id="soundToggle" class="btn btn-secondary" type="button" style="padding: 8px 14px;">🔊 الصوت</button>
-    </header>
+    <label for="playerName">اسمك في اللعبة:</label>
+    <input id="playerName" type="text" placeholder="اكتب اسمك هنا" />
 
-    <div id="alertBox" class="alert-box"></div>
+    <button id="createRoomBtn" disabled>إنشاء غرفة جديدة</button>
 
-    <!-- شاشة البداية والغرف -->
-    <div id="lobbyScreen" class="screen active">
-        <div id="connectionStatus" class="status-pill">⏳ جاري الاتصال بالسيرفر...</div>
+    <div id="roomInfo" class="room-box" style="display:none;"></div>
+  </div>
 
-        <div style="margin-bottom: 20px;">
-            <label style="display:block; margin-bottom: 8px; color: var(--text-muted);">اسمك في اللعبة:</label>
-            <input type="text" id="playerNameInput" placeholder="اكتب اسمك المستعار..." maxlength="15">
-        </div>
-
-        <div class="lobby-grid">
-            <div class="card">
-                <h3>🏠 إنشاء غرفة جديدة</h3>
-                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 15px;">
-                    أنشئ غرفة وشارك الكود مع أصدقائك من أي جهاز (من 4 إلى 8 لاعبين).
-                </p>
-                <div style="display: flex; gap: 10px;">
-                    <button id="createPublicBtn" type="button" class="btn" style="flex:1;">غرفة عامة</button>
-                    <button id="createPrivateBtn" type="button" class="btn btn-secondary" style="flex:1;">غرفة خاصة</button>
-                </div>
-
-                <hr style="border:0; border-top:1px solid var(--card-border); margin: 20px 0;">
-
-                <h3>🔑 الانضمام بكود</h3>
-                <div style="display: flex; gap: 10px;">
-                    <input type="text" id="joinCodeInput" placeholder="كود الغرفة (4 أحرف)" maxlength="4" style="text-transform: uppercase; text-align: center; font-weight: bold;">
-                    <button id="joinCodeBtn" type="button" class="btn btn-success">دخول</button>
-                </div>
-            </div>
-
-            <div class="card">
-                <h3>🌍 الغرف العامة المتاحة</h3>
-                <div id="publicRoomsList" class="room-list">
-                    <p style="color: var(--text-muted); text-align: center; padding: 20px;">جاري البحث عن غرف...</p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- غرفة الانتظار -->
-    <div id="waitingScreen" class="screen">
-        <div class="room-code-box">
-            <div style="font-size: 0.9rem; color: var(--text-muted);">كود الغرفة</div>
-            <div id="displayRoomCode" class="room-code">----</div>
-            <button id="copyCodeBtn" type="button" class="btn btn-secondary" style="padding: 6px 14px; font-size: 0.85rem;">📋 نسخ الكود</button>
-        </div>
-
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-            <h3>اللاعبون المتواجدون (<span id="playerCount">0</span>/8)</h3>
-            <span id="hostBadge" style="color: var(--accent); font-size: 0.9rem;"></span>
-        </div>
-
-        <div id="waitingPlayersGrid" class="players-grid"></div>
-
-        <div style="display: flex; gap: 10px; margin-top: 20px;">
-            <button id="startGameBtn" type="button" class="btn btn-success" style="flex: 2; display: none;">🚀 ابدأ الجولة</button>
-            <button id="leaveRoomBtn" type="button" class="btn btn-secondary" style="flex: 1;">خروج</button>
-        </div>
-    </div>
-
-    <!-- ساحة اللعب -->
-    <div id="gameScreen" class="screen">
-        <div id="roleBanner" class="role-banner"></div>
-
-        <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.2); padding: 10px 15px; border-radius: 12px;">
-            <div>🕵️ محاولات المحقق المتبقية: <strong id="detectiveTries" style="color: var(--accent);">2</strong></div>
-            <div>👥 المتبقون: <strong id="aliveCount">0</strong></div>
-        </div>
-
-        <div id="arenaCircle" class="arena-circle"></div>
-
-        <div class="chat-section">
-            <div class="emoji-bar">
-                <button class="emoji-btn" type="button" data-emoji="😂">😂</button>
-                <button class="emoji-btn" type="button" data-emoji="🤔">🤔</button>
-                <button class="emoji-btn" type="button" data-emoji="😱">😱</button>
-                <button class="emoji-btn" type="button" data-emoji="👀">👀</button>
-                <button class="emoji-btn" type="button" data-emoji="😉">😉</button>
-            </div>
-            <div id="chatMessages" class="chat-messages"></div>
-            <div class="chat-controls">
-                <input type="text" id="chatInput" placeholder="اكتب رسالة سريعة..." maxlength="80">
-                <button id="sendChatBtn" type="button" class="btn" style="padding: 8px 16px;">إرسال</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- شاشة نهاية الجولة -->
-    <div id="resultScreen" class="screen" style="text-align: center;">
-        <h2 id="winnerTitle" style="font-size: 2rem; margin-bottom: 10px; color: var(--accent);"></h2>
-        <p id="winnerSubtitle" style="margin-bottom: 20px; color: var(--text-muted);"></p>
-
-        <div class="card" style="margin-bottom: 20px; text-align: right;">
-            <h3>🏆 لوحة المتصدرين</h3>
-            <div id="scoreboardList" style="margin-top: 10px;"></div>
-        </div>
-
-        <button id="nextRoundBtn" type="button" class="btn btn-success" style="display: none;">🔄 جولة جديدة</button>
-        <button id="backToLobbyBtn" type="button" class="btn btn-secondary">العودة للرئيسية</button>
-    </div>
-</div>
-
-<script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, collection, query, where, arrayUnion } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
-        apiKey: "AIzaSyBgKnPJ4ne13qc6ZFuvySlfAcLXcnj5_N4",
-        authDomain: "al-ghammaza.firebaseapp.com",
-        projectId: "al-ghammaza",
-        storageBucket: "al-ghammaza.firebasestorage.app",
-        messagingSenderId: "508407184427",
-        appId: "1:508407184427:web:b23350a89227418330fe6e",
-        measurementId: "G-PN8VV3159E"
+      apiKey: "AIzaSyBgKnPJ4neI3qc6ZFuwySlfAclXcnj5_N4",
+      authDomain: "al-ghammaza.firebaseapp.com",
+      projectId: "al-ghammaza",
+      storageBucket: "al-ghammaza.firebasestorage.app",
+      messagingSenderId: "508407184427",
+      appId: "1:508407184427:web:b23350a89227418330fe6e",
+      measurementId: "G-PN8VV31S9E"
     };
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
 
+    const statusEl = document.getElementById("status");
+    const nameInput = document.getElementById("playerName");
+    const createRoomBtn = document.getElementById("createRoomBtn");
+    const roomInfoEl = document.getElementById("roomInfo");
+
     let currentUser = null;
-    let currentRoomId = null;
-    let unsubscribeRoom = null;
-    let unsubscribeRoomsList = null;
-    let soundEnabled = true;
-    let audioCtx = null;
-
-    function showAlert(msg) {
-        const box = document.getElementById('alertBox');
-        box.textContent = msg;
-        box.style.display = 'block';
-        clearTimeout(showAlert._t);
-        showAlert._t = setTimeout(() => { box.style.display = 'none'; }, 4500);
-    }
-
-    function playTone(freq, type = 'sine', duration = 0.15) {
-        if (!soundEnabled) return;
-        try {
-            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = type;
-            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-            gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start();
-            osc.stop(audioCtx.currentTime + duration);
-        } catch (e) {}
-    }
-
-    document.getElementById('soundToggle').onclick = (e) => {
-        soundEnabled = !soundEnabled;
-        e.target.textContent = soundEnabled ? '🔊 الصوت' : '🔇 صامت';
-    };
-
-    signInAnonymously(auth).catch((err) => {
-        console.error(err);
-        document.getElementById('connectionStatus').textContent = '⚠️ فعّل Anonymous في Authentication داخل Firebase';
-        showAlert('تعذر تسجيل الدخول المجهول. تأكد من تفعيل Anonymous في Firebase Authentication.');
-    });
 
     onAuthStateChanged(auth, (user) => {
-        if (user) {
-            currentUser = user;
-            document.getElementById('connectionStatus').textContent = '🟢 متصل أونلاين وجاهز للعب';
-            listenToPublicRooms();
-        }
+      if (user) {
+        currentUser = user;
+        statusEl.textContent = "متصل أونلاين وجاهز للعب";
+        statusEl.classList.add("ok");
+        createRoomBtn.disabled = false;
+      }
     });
 
-    function showScreen(screenId) {
-        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-        document.getElementById(screenId).classList.add('active');
-    }
-
-    function generateRoomCode() {
-        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-        let code = '';
-        for (let i = 0; i < 4; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
-        return code;
-    }
-
-    function listenToPublicRooms() {
-        if (unsubscribeRoomsList) unsubscribeRoomsList();
-        const q = query(collection(db, 'rooms'), where('isPublic', '==', true), where('status', '==', 'waiting'));
-        unsubscribeRoomsList = onSnapshot(q, (snapshot) => {
-            const list = document.getElementById('publicRoomsList');
-            list.innerHTML = '';
-            if (snapshot.empty) {
-                list.innerHTML = '<p style="color: var(--text-muted); text-align: center; padding: 20px;">لا توجد غرف عامة حالياً. أنشئ غرفتك!</p>';
-                return;
-            }
-            snapshot.forEach(docSnap => {
-                const room = docSnap.data();
-                if (room.players && room.players.length < 8) {
-                    const div = document.createElement('div');
-                    div.className = 'room-item';
-                    div.innerHTML = `
-                        <div>
-                            <strong>غرفة ${room.hostName} (${room.code})</strong>
-                            <div style="font-size: 0.8rem; color: var(--text-muted);">اللاعبون: ${room.players.length}/8</div>
-                        </div>
-                        <button class="btn btn-success" type="button" style="padding: 6px 14px;" onclick="joinRoom('${docSnap.id}')">انضمام</button>
-                    `;
-                    list.appendChild(div);
-                }
-            });
-        }, (err) => {
-            console.error(err);
-            showAlert('تأكد من إنشاء Firestore Database في وضع Test mode داخل مشروع Firebase.');
-        });
-    }
-
-    async function createRoom(isPublic) {
-        const name = document.getElementById('playerNameInput').value.trim();
-        if (!name) {
-            showAlert('الرجاء كتابة اسمك أولاً!');
-            document.getElementById('playerNameInput').focus();
-            return;
-        }
-        if (!currentUser) {
-            showAlert('جاري إتمام الاتصال بـ Firebase... انتظر ثانية ثم جرّب مجدداً.');
-            return;
-        }
-
-        try {
-            const code = generateRoomCode();
-            const roomRef = doc(db, 'rooms', code);
-            await setDoc(roomRef, {
-                code,
-                isPublic,
-                hostId: currentUser.uid,
-                hostName: name,
-                status: 'waiting',
-                players: [{ uid: currentUser.uid, name, score: 0, role: 'citizen', alive: true }],
-                detectiveTries: 2,
-                messages: [],
-                lastWinkTarget: null,
-                activeWink: null,
-                winner: null
-            });
-            playTone(520, 'sine', 0.15);
-            enterRoom(code);
-        } catch (err) {
-            console.error(err);
-            showAlert('حدث خطأ أثناء إنشاء الغرفة. تأكد من تفعيل Firestore Database في Firebase.');
-        }
-    }
-
-    window.joinRoom = async (code) => {
-        const name = document.getElementById('playerNameInput').value.trim();
-        if (!name) {
-            showAlert('الرجاء كتابة اسمك أولاً!');
-            document.getElementById('playerNameInput').focus();
-            return;
-        }
-        if (!currentUser) {
-            showAlert('جاري إتمام الاتصال بـ Firebase...');
-            return;
-        }
-
-        code = (code || '').toUpperCase().trim();
-        if (!code) {
-            showAlert('أدخل كود الغرفة المكون من 4 أحرف.');
-            return;
-        }
-
-        try {
-            const roomRef = doc(db, 'rooms', code);
-            const snap = await getDoc(roomRef);
-            if (!snap.exists()) {
-                showAlert('الغرفة غير موجودة!');
-                return;
-            }
-
-            const room = snap.data();
-            if (room.status !== 'waiting') {
-                showAlert('اللعبة بدأت بالفعل في هذه الغرفة!');
-                return;
-            }
-            if (room.players.length >= 8) {
-                showAlert('الغرفة ممتلئة!');
-                return;
-            }
-
-            const exists = room.players.find(p => p.uid === currentUser.uid);
-            if (!exists) {
-                await updateDoc(roomRef, {
-                    players: arrayUnion({ uid: currentUser.uid, name, score: 0, role: 'citizen', alive: true })
-                });
-            }
-            playTone(460, 'sine', 0.12);
-            enterRoom(code);
-        } catch (err) {
-            console.error(err);
-            showAlert('تعذر الانضمام للغرفة. تحقق من إعدادات Firestore.');
-        }
-    };
-
-    function enterRoom(code) {
-        currentRoomId = code;
-        if (unsubscribeRoom) unsubscribeRoom();
-
-        unsubscribeRoom = onSnapshot(doc(db, 'rooms', code), (docSnap) => {
-            if (!docSnap.exists()) {
-                currentRoomId = null;
-                showScreen('lobbyScreen');
-                return;
-            }
-            renderRoomState(docSnap.data());
-        });
-    }
-
-    function renderRoomState(room) {
-        const isHost = room.hostId === currentUser.uid;
-        const me = room.players.find(p => p.uid === currentUser.uid);
-        if (!me) return;
-
-        if (room.status === 'waiting') {
-            showScreen('waitingScreen');
-            document.getElementById('displayRoomCode').textContent = room.code;
-            document.getElementById('playerCount').textContent = room.players.length;
-            document.getElementById('hostBadge').textContent = isHost ? '👑 أنت مدير الغرفة' : `مدير الغرفة: ${room.hostName}`;
-
-            document.getElementById('waitingPlayersGrid').innerHTML = room.players.map(p => `
-                <div class="player-badge">
-                    <div style="font-size: 1.5rem;">😎</div>
-                    <div style="font-weight: bold; margin-top: 5px;">${p.name}</div>
-                    ${p.uid === room.hostId ? '<span style="font-size:0.75rem; color:var(--accent);">المضيف</span>' : ''}
-                </div>
-            `).join('');
-
-            const startBtn = document.getElementById('startGameBtn');
-            startBtn.style.display = isHost ? 'inline-flex' : 'none';
-            startBtn.disabled = room.players.length < 4;
-            startBtn.textContent = room.players.length < 4 ? `بانتظار لاعبين (${room.players.length}/4)` : '🚀 ابدأ الجولة';
-
-        } else if (room.status === 'playing') {
-            showScreen('gameScreen');
-
-            const banner = document.getElementById('roleBanner');
-            banner.className = 'role-banner';
-            if (!me.alive) {
-                banner.innerHTML = '💀 لقد تم غمّزك! التزم الصمت ولا تكشف الغمّاز.';
-            } else if (me.role === 'winker') {
-                banner.classList.add('role-winker');
-                banner.innerHTML = '😉 أنت <strong>الغمّاز</strong>! اضغط على أي لاعب لتغمز له سراً دون أن يلاحظك المحقق.';
-            } else if (me.role === 'detective') {
-                banner.classList.add('role-detective');
-                banner.innerHTML = '🕵️ أنت <strong>المحقق</strong>! راقب الوجوه واضغط على من تشك أنه الغمّاز.';
-            } else {
-                banner.classList.add('role-citizen');
-                banner.innerHTML = '🧑 أنت <strong>مواطن</strong>! تفاعل في الدردشة وانتظر غمزة الغماز.';
-            }
-
-            if (room.lastWinkTarget === currentUser.uid && me.alive) {
-                playTone(300, 'triangle', 0.35);
-                confirmElimination(room);
-                return;
-            }
-
-            document.getElementById('detectiveTries').textContent = room.detectiveTries;
-            document.getElementById('aliveCount').textContent = room.players.filter(p => p.alive).length;
-
-            document.getElementById('arenaCircle').innerHTML = room.players.map(p => `
-                <div class="avatar-card ${!p.alive ? 'eliminated' : ''}" onclick="handlePlayerClick('${p.uid}')">
-                    <div class="face ${room.activeWink === p.uid ? 'wink' : ''}">
-                        <div class="eye left"></div>
-                        <div class="eye right"></div>
-                    </div>
-                    <div style="font-weight: bold;">${p.name}</div>
-                    <div style="font-size: 0.75rem; color: var(--text-muted);">
-                        ${!p.alive ? '❌ خارج الجولة' : (p.role === 'detective' ? '🕵️ المحقق' : 'متصل')}
-                    </div>
-                </div>
-            `).join('');
-
-            const chatBox = document.getElementById('chatMessages');
-            chatBox.innerHTML = (room.messages || []).slice(-20).map(m => `
-                <div><strong style="color: var(--accent);">${m.sender}:</strong> ${m.text}</div>
-            `).join('');
-            chatBox.scrollTop = chatBox.scrollHeight;
-
-        } else if (room.status === 'finished') {
-            showScreen('resultScreen');
-            document.getElementById('winnerTitle').textContent = room.winner === 'winker' ? '😉 فاز الغمّاز!' : '🕵️ فاز المحقق والمواطنون!';
-            const winker = room.players.find(p => p.role === 'winker');
-            document.getElementById('winnerSubtitle').textContent = `الغمّاز في هذه الجولة كان: ${winker ? winker.name : ''}`;
-
-            const sorted = [...room.players].sort((a, b) => b.score - a.score);
-            document.getElementById('scoreboardList').innerHTML = sorted.map((p, i) => `
-                <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.1);">
-                    <span>${i + 1}. ${p.name}</span>
-                    <strong style="color: var(--secondary);">${p.score} نقطة</strong>
-                </div>
-            `).join('');
-
-            document.getElementById('nextRoundBtn').style.display = isHost ? 'inline-flex' : 'none';
-        }
-    }
-
-    async function startRound() {
-        const roomRef = doc(db, 'rooms', currentRoomId);
-        const snap = await getDoc(roomRef);
-        const room = snap.data();
-        if (!room || room.players.length < 4) return;
-
-        const indices = room.players.map((_, i) => i).sort(() => Math.random() - 0.5);
-        const winkerIdx = indices[0];
-        const detectiveIdx = indices[1];
-
-        const updatedPlayers = room.players.map((p, idx) => ({
-            ...p,
-            alive: true,
-            role: idx === winkerIdx ? 'winker' : (idx === detectiveIdx ? 'detective' : 'citizen')
-        }));
-
-        playTone(520, 'sine', 0.2);
-        await updateDoc(roomRef, {
-            status: 'playing',
-            players: updatedPlayers,
-            detectiveTries: 2,
-            lastWinkTarget: null,
-            activeWink: null,
-            winner: null
-        });
-    }
-
-    window.handlePlayerClick = async (targetUid) => {
-        if (targetUid === currentUser.uid || !currentRoomId) return;
-        const roomRef = doc(db, 'rooms', currentRoomId);
-        const snap = await getDoc(roomRef);
-        const room = snap.data();
-        const me = room.players.find(p => p.uid === currentUser.uid);
-        const target = room.players.find(p => p.uid === targetUid);
-
-        if (!me || !me.alive || !target || !target.alive) return;
-
-        if (me.role === 'winker' && target.role !== 'detective') {
-            playTone(600, 'sine', 0.1);
-            await updateDoc(roomRef, {
-                lastWinkTarget: targetUid,
-                activeWink: currentUser.uid
-            });
-            setTimeout(() => {
-                updateDoc(roomRef, { activeWink: null }).catch(() => {});
-            }, 800);
-        } else if (me.role === 'detective') {
-            if (target.role === 'winker') {
-                const updatedPlayers = room.players.map(p => ({
-                    ...p,
-                    score: p.role !== 'winker' ? p.score + 10 : p.score
-                }));
-                await updateDoc(roomRef, {
-                    status: 'finished',
-                    winner: 'detective',
-                    players: updatedPlayers
-                });
-            } else {
-                const triesLeft = room.detectiveTries - 1;
-                if (triesLeft <= 0) {
-                    const updatedPlayers = room.players.map(p => ({
-                        ...p,
-                        score: p.role === 'winker' ? p.score + 15 : p.score
-                    }));
-                    await updateDoc(roomRef, {
-                        status: 'finished',
-                        winner: 'winker',
-                        players: updatedPlayers,
-                        detectiveTries: 0
-                    });
-                } else {
-                    showAlert('❌ اتهام خاطئ! تبقت لك محاولة واحدة فقط.');
-                    await updateDoc(roomRef, { detectiveTries: triesLeft });
-                }
-            }
-        }
-    };
-
-    async function confirmElimination(room) {
-        const roomRef = doc(db, 'rooms', currentRoomId);
-        const updatedPlayers = room.players.map(p =>
-            p.uid === currentUser.uid ? { ...p, alive: false } : p
-        );
-        const remainingCitizens = updatedPlayers.filter(p => p.alive && p.role === 'citizen');
-
-        if (remainingCitizens.length === 0) {
-            const finalPlayers = updatedPlayers.map(p => ({
-                ...p,
-                score: p.role === 'winker' ? p.score + 15 : p.score
-            }));
-            await updateDoc(roomRef, {
-                status: 'finished',
-                winner: 'winker',
-                players: finalPlayers,
-                lastWinkTarget: null
-            });
-        } else {
-            await updateDoc(roomRef, {
-                players: updatedPlayers,
-                lastWinkTarget: null
-            });
-        }
-    }
-
-    async function sendMessage(text) {
-        if (!text || !currentRoomId) return;
-        const name = document.getElementById('playerNameInput').value.trim() || 'لاعب';
-        await updateDoc(doc(db, 'rooms', currentRoomId), {
-            messages: arrayUnion({ sender: name, text })
-        });
-    }
-
-    document.getElementById('createPublicBtn').onclick = () => createRoom(true);
-    document.getElementById('createPrivateBtn').onclick = () => createRoom(false);
-    document.getElementById('joinCodeBtn').onclick = () => joinRoom(document.getElementById('joinCodeInput').value);
-    document.getElementById('copyCodeBtn').onclick = () => {
-        navigator.clipboard?.writeText(currentRoomId).catch(() => {});
-        showAlert('تم نسخ كود الغرفة: ' + currentRoomId);
-    };
-    document.getElementById('startGameBtn').onclick = startRound;
-    document.getElementById('nextRoundBtn').onclick = startRound;
-
-    document.getElementById('sendChatBtn').onclick = () => {
-        const input = document.getElementById('chatInput');
-        const text = input.value.trim();
-        if (!text) return;
-        input.value = '';
-        sendMessage(text);
-    };
-
-    document.getElementById('chatInput').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') document.getElementById('sendChatBtn').click();
+    signInAnonymously(auth).catch((err) => {
+      statusEl.textContent = "تعذر الاتصال: " + err.message;
     });
 
-    document.querySelectorAll('.emoji-btn').forEach(btn => {
-        btn.onclick = () => sendMessage(btn.dataset.emoji);
-    });
+    function makeRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 4; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
+    }
 
-    document.getElementById('leaveRoomBtn').onclick = () => {
-        if (unsubscribeRoom) unsubscribeRoom();
-        currentRoomId = null;
-        showScreen('lobbyScreen');
-    };
-    document.getElementById('backToLobbyBtn').onclick = () => document.getElementById('leaveRoomBtn').click();
-</script>
+    createRoomBtn.addEventListener("click", async () => {
+      const playerName = nameInput.value.trim();
+      if (!playerName) {
+        alert("من فضلك اكتب اسمك أولاً");
+        return;
+      }
+      if (!currentUser) {
+        alert("لم يكتمل الاتصال بعد");
+        return;
+      }
+
+      createRoomBtn.disabled = true;
+      const code = makeRoomCode();
+
+      try {
+        await setDoc(doc(db, "rooms", code), {
+          code,
+          hostUid: currentUser.uid,
+          players: [{ uid: currentUser.uid, name: playerName }],
+          status: "waiting",
+          createdAt: serverTimestamp()
+        });
+
+        roomInfoEl.style.display = "block";
+        roomInfoEl.innerHTML = `تم إنشاء الغرفة بنجاح — الكود: <strong>${code}</strong>`;
+      } catch (err) {
+        alert("خطأ أثناء إنشاء الغرفة: " + err.message);
+      } finally {
+        createRoomBtn.disabled = false;
+      }
+    });
+  </script>
 </body>
 </html>
