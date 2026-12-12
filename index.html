@@ -32,10 +32,15 @@
       background: #173828;
       color: #8cf5be;
     }
+    label {
+      display: block;
+      margin-top: 12px;
+      font-weight: bold;
+    }
     input, button {
       width: 100%;
       padding: 12px;
-      margin-top: 10px;
+      margin-top: 8px;
       border-radius: 8px;
       border: none;
       font-size: 16px;
@@ -51,15 +56,45 @@
       cursor: pointer;
       font-weight: bold;
     }
+    button.secondary {
+      background: #00b894;
+      color: #0b1f1a;
+    }
     button:disabled {
       opacity: 0.5;
       cursor: not-allowed;
     }
+    .divider {
+      margin: 22px 0;
+      border-top: 1px solid #352f4d;
+    }
     .room-box {
       margin-top: 18px;
-      padding: 14px;
-      border-radius: 8px;
+      padding: 16px;
+      border-radius: 10px;
       background: #28233a;
+    }
+    .players-list {
+      margin: 12px 0 0;
+      padding-right: 20px;
+    }
+    .players-list li {
+      margin-bottom: 6px;
+    }
+    .badge {
+      display: inline-block;
+      background: #6c5ce7;
+      color: #fff;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-right: 6px;
+    }
+    .copy-btn {
+      background: #3d3659;
+      margin-top: 10px;
+      font-size: 14px;
+      padding: 10px;
     }
   </style>
 </head>
@@ -73,13 +108,33 @@
 
     <button id="createRoomBtn" disabled>إنشاء غرفة جديدة</button>
 
-    <div id="roomInfo" class="room-box" style="display:none;"></div>
+    <div class="divider"></div>
+
+    <label for="joinCodeInput">الانضمام بكود الغرفة (4 أحرف):</label>
+    <input id="joinCodeInput" type="text" maxlength="4" placeholder="مثال: 6YML" style="text-transform: uppercase;" />
+    <button id="joinRoomBtn" class="secondary" disabled>انضمام للغرفة</button>
+
+    <div id="roomBox" class="room-box" style="display:none;">
+      <div>كود الغرفة: <strong id="currentRoomCode">-</strong></div>
+      <button id="copyInviteBtn" class="copy-btn" type="button">نسخ اللينك والكود لأصحابك</button>
+      <div style="margin-top: 14px;"><strong>اللاعبون داخل الغرفة (<span id="playersCount">0</span>):</strong></div>
+      <ul id="playersList" class="players-list"></ul>
+    </div>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc,
+      onSnapshot,
+      arrayUnion,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBgKnPJ4neI3qc6ZFuwySlfAclXcnj5_N4",
@@ -98,9 +153,17 @@
     const statusEl = document.getElementById("status");
     const nameInput = document.getElementById("playerName");
     const createRoomBtn = document.getElementById("createRoomBtn");
-    const roomInfoEl = document.getElementById("roomInfo");
+    const joinCodeInput = document.getElementById("joinCodeInput");
+    const joinRoomBtn = document.getElementById("joinRoomBtn");
+    const roomBox = document.getElementById("roomBox");
+    const currentRoomCodeEl = document.getElementById("currentRoomCode");
+    const playersCountEl = document.getElementById("playersCount");
+    const playersListEl = document.getElementById("playersList");
+    const copyInviteBtn = document.getElementById("copyInviteBtn");
 
     let currentUser = null;
+    let unsubscribeRoom = null;
+    let activeRoomCode = null;
 
     onAuthStateChanged(auth, (user) => {
       if (user) {
@@ -108,6 +171,7 @@
         statusEl.textContent = "متصل أونلاين وجاهز للعب";
         statusEl.classList.add("ok");
         createRoomBtn.disabled = false;
+        joinRoomBtn.disabled = false;
       }
     });
 
@@ -124,6 +188,41 @@
       return code;
     }
 
+    function watchRoom(code) {
+      if (unsubscribeRoom) {
+        unsubscribeRoom();
+      }
+      activeRoomCode = code;
+      roomBox.style.display = "block";
+      currentRoomCodeEl.textContent = code;
+
+      unsubscribeRoom = onSnapshot(doc(db, "rooms", code), (snap) => {
+        if (!snap.exists()) {
+          alert("الغرفة غير موجودة أو تم إغلاقها");
+          roomBox.style.display = "none";
+          return;
+        }
+        const data = snap.data();
+        const players = Array.isArray(data.players) ? data.players : [];
+        playersCountEl.textContent = players.length;
+        playersListEl.innerHTML = "";
+
+        players.forEach((p) => {
+          const li = document.createElement("li");
+          li.textContent = p.name || "لاعب";
+          if (p.uid === data.hostUid) {
+            const badge = document.createElement("span");
+            badge.className = "badge";
+            badge.textContent = "المضيف";
+            li.appendChild(badge);
+          }
+          playersListEl.appendChild(li);
+        });
+      }, (err) => {
+        alert("خطأ في متابعة الغرفة: " + err.message);
+      });
+    }
+
     createRoomBtn.addEventListener("click", async () => {
       const playerName = nameInput.value.trim();
       if (!playerName) {
@@ -136,6 +235,7 @@
       }
 
       createRoomBtn.disabled = true;
+      joinRoomBtn.disabled = true;
       const code = makeRoomCode();
 
       try {
@@ -147,12 +247,74 @@
           createdAt: serverTimestamp()
         });
 
-        roomInfoEl.style.display = "block";
-        roomInfoEl.innerHTML = `تم إنشاء الغرفة بنجاح — الكود: <strong>${code}</strong>`;
+        watchRoom(code);
       } catch (err) {
         alert("خطأ أثناء إنشاء الغرفة: " + err.message);
       } finally {
         createRoomBtn.disabled = false;
+        joinRoomBtn.disabled = false;
+      }
+    });
+
+    joinRoomBtn.addEventListener("click", async () => {
+      const playerName = nameInput.value.trim();
+      const code = joinCodeInput.value.trim().toUpperCase();
+
+      if (!playerName) {
+        alert("من فضلك اكتب اسمك أولاً");
+        return;
+      }
+      if (!code || code.length !== 4) {
+        alert("من فضلك اكتب كود الغرفة المكون من 4 أحرف");
+        return;
+      }
+      if (!currentUser) {
+        alert("لم يكتمل الاتصال بعد");
+        return;
+      }
+
+      createRoomBtn.disabled = true;
+      joinRoomBtn.disabled = true;
+
+      try {
+        const roomRef = doc(db, "rooms", code);
+        const snap = await getDoc(roomRef);
+
+        if (!snap.exists()) {
+          alert("لا توجد غرفة بهذا الكود");
+          return;
+        }
+
+        const data = snap.data();
+        const players = Array.isArray(data.players) ? data.players : [];
+        const alreadyInRoom = players.some((p) => p.uid === currentUser.uid);
+
+        if (!alreadyInRoom) {
+          await updateDoc(roomRef, {
+            players: arrayUnion({ uid: currentUser.uid, name: playerName })
+          });
+        }
+
+        watchRoom(code);
+      } catch (err) {
+        alert("خطأ أثناء الانضمام للغرفة: " + err.message);
+      } finally {
+        createRoomBtn.disabled = false;
+        joinRoomBtn.disabled = false;
+      }
+    });
+
+    copyInviteBtn.addEventListener("click", async () => {
+      if (!activeRoomCode) return;
+      const inviteText = `ادخل لعبة الغمازة أونلاين:\nhttps://bgher453-cyber.github.io/al-ghammaza/\nكود الغرفة: ${activeRoomCode}`;
+      try {
+        await navigator.clipboard.writeText(inviteText);
+        copyInviteBtn.textContent = "تم نسخ اللينك والكود!";
+        setTimeout(() => {
+          copyInviteBtn.textContent = "نسخ اللينك والكود لأصحابك";
+        }, 2000);
+      } catch {
+        alert(inviteText);
       }
     });
   </script>
